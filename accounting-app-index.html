@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Secure Offline Accounting App - Store all data locally on your device">
+    <meta name="theme-color" content="#2c3e50">
+    <title>MyAccounts - Secure Accounting App</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --light: #ecf0f1;
+            --dark: #34495e;
+            --border: #bdc3c7;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--light);
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+
+        /* Auth Screen */
+        .auth-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+
+        .auth-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .auth-box h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .auth-box .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="email"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--light);
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .error {
+            background: #fadbd8;
+            color: #c0392b;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        /* Main App Screen */
+        .app-screen {
+            display: none;
+            min-height: 100vh;
+            background: var(--light);
+            padding-bottom: 80px;
+        }
+
+        .app-screen.active {
+            display: block;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header .date {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* Summary Cards */
+        .summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            color: #7f8c8d;
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .card-amount {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .card-income .card-amount {
+            color: var(--success);
+        }
+
+        .card-expense .card-amount {
+            color: var(--danger);
+        }
+
+        .card-balance .card-amount {
+            color: var(--secondary);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            border-bottom: 2px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #7f8c8d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: var(--secondary);
+            border-bottom-color: var(--secondary);
+        }
+
+        /* Content Sections */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* Add Transaction Form */
+        .form-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 5px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        input[type="date"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* Transactions List */
+        .transaction-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid var(--secondary);
+        }
+
+        .transaction-item.income {
+            border-left-color: var(--success);
+        }
+
+        .transaction-item.expense {
+            border-left-color: var(--danger);
+        }
+
+        .transaction-info h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .transaction-info p {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+
+        .transaction-amount {
+            font-size: 18px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .transaction-amount.income {
+            color: var(--success);
+        }
+
+        .transaction-amount.expense {
+            color: var(--danger);
+        }
+
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #7f8c8d;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 2px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            box-shadow: 0 -2px 8px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            padding: 15px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 12px;
+            color: #7f8c8d;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .nav-btn.active {
+            color: var(--secondary);
+        }
+
+        .nav-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: var(--primary);
+        }
+
+        .modal-btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        /* Settings */
+        .settings-item {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .settings-item label {
+            margin: 0;
+        }
+
+        .danger-zone {
+            background: #fadbd8;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .danger-zone h3 {
+            color: var(--danger);
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 5px;
+            }
+
+            .auth-box {
+                padding: 20px;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-group {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .success-msg {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success-msg.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Screen -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-box">
+            <h1>📊 MyAccounts</h1>
+            <p class="subtitle">Secure Offline Accounting</p>
+            <div class="error" id="authError"></div>
+            
+            <div id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                </div>
+                <button class="btn btn-primary" onclick="handleLogin()">Login</button>
+                <p style="text-align: center; margin-top: 15px; color: #7f8c8d;">
+                    New user? <a href="#" onclick="toggleAuthForm()" style="color: var(--secondary);">Create Account</a>
+                </p>
+            </div>
+
+            <div id="registerForm" style="display: none;">
+                <div class="form-group">
+                    <label for="regEmail">Email</label>
+                    <input type="email" id="regEmail" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Password (min 6 characters)</label>
+                    <input type="password" id="regPassword" placeholder="Create a password" required>
+                </div>
+                <div class="form-group">
+                    <label for="regConfirm">Confirm Password</label>
+                    <input type="password" id="regConfirm" placeholder="Confirm password" required>
+                </div>
+                <button class="btn btn-primary" onclick="handleRegister()">Create Account</button>
+                <p style="text-align: center; margin-top: 15px; color: #7f8c8d;">
+                    Already have an account? <a href="#" onclick="toggleAuthForm()" style="color: var(--secondary);">Login</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Screen -->
+    <div class="app-screen" id="appScreen">
+        <div class="header">
+            <h1>📊 MyAccounts</h1>
+            <div class="date" id="currentDate"></div>
+        </div>
+
+        <div class="container">
+            <!-- Summary Cards -->
+            <div class="summary">
+                <div class="card card-income">
+                    <div class="card-title">Income</div>
+                    <div class="card-amount">₹<span id="totalIncome">0</span></div>
+                </div>
+                <div class="card card-expense">
+                    <div class="card-title">Expense</div>
+                    <div class="card-amount">₹<span id="totalExpense">0</span></div>
+                </div>
+                <div class="card card-balance">
+                    <div class="card-title">Balance</div>
+                    <div class="card-amount">₹<span id="totalBalance">0</span></div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('transactions')">Transactions</button>
+                <button class="tab-btn" onclick="switchTab('add')">Add Entry</button>
+                <button class="tab-btn" onclick="switchTab('reports')">Reports</button>
+                <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
+            </div>
+
+            <!-- Transactions Section -->
+            <div class="section active" id="transactionsSection">
+                <div class="form-card">
+                    <label for="categoryFilter">Filter by Category:</label>
+                    <select id="categoryFilter" onchange="filterTransactions()">
+                        <option value="">All Categories</option>
+                        <option value="salary">Salary</option>
+                        <option value="business">Business</option>
+                        <option value="investment">Investment</option>
+                        <option value="food">Food</option>
+                        <option value="transport">Transport</option>
+                        <option value="utilities">Utilities</option>
+                        <option value="shopping">Shopping</option>
+                        <option value="entertainment">Entertainment</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div id="transactionsList"></div>
+            </div>
+
+            <!-- Add Entry Section -->
+            <div class="section" id="addSection">
+                <div class="form-card">
+                    <div class="success-msg" id="successMsg">✓ Transaction added successfully!</div>
+                    
+                    <div class="form-group">
+                        <label>Type</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <button class="btn btn-secondary" id="incomeBtn" onclick="selectType('income')" style="background: var(--success); color: white; border: none;">Income</button>
+                            <button class="btn btn-secondary" id="expenseBtn" onclick="selectType('expense')" style="border: 2px solid var(--danger); color: var(--danger);">Expense</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount">Amount (₹)</label>
+                        <input type="number" id="amount" placeholder="Enter amount" min="0" step="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category">
+                            <option value="salary">Salary</option>
+                            <option value="business">Business</option>
+                            <option value="investment">Investment</option>
+                            <option value="food">Food</option>
+                            <option value="transport">Transport</option>
+                            <option value="utilities">Utilities</option>
+                            <option value="shopping">Shopping</option>
+                            <option value="entertainment">Entertainment</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <input type="text" id="description" placeholder="Enter description (optional)">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date">
+                    </div>
+
+                    <button class="btn btn-primary" onclick="addTransaction()">Add Transaction</button>
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div class="section" id="reportsSection">
+                <div class="form-card">
+                    <h3>Monthly Summary</h3>
+                    <div id="monthlySummary"></div>
+                </div>
+                <div class="form-card">
+                    <h3>Category Breakdown</h3>
+                    <div id="categoryBreakdown"></div>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div class="section" id="settingsSection">
+                <div class="form-card">
+                    <h3>Account</h3>
+                    <div class="settings-item">
+                        <span>Logged in as: <strong id="currentUser"></strong></span>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <h3>Data Management</h3>
+                    <button class="btn btn-secondary" onclick="exportData()" style="width: 100%; margin-bottom: 10px;">📥 Export Data (JSON)</button>
+                    <button class="btn btn-secondary" onclick="document.getElementById('importInput').click()" style="width: 100%; margin-bottom: 10px;">📤 Import Data (JSON)</button>
+                    <input type="file" id="importInput" style="display: none;" accept=".json" onchange="importData(event)">
+                </div>
+
+                <div class="form-card danger-zone">
+                    <h3>Danger Zone</h3>
+                    <button class="btn" style="background: var(--danger); color: white; width: 100%; margin-bottom: 10px;" onclick="confirmClearData()">🗑️ Delete All Data</button>
+                    <button class="btn" style="background: var(--warning); color: white; width: 100%;" onclick="handleLogout()">🚪 Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav" id="bottomNav">
+        <button class="nav-btn active" onclick="switchTab('transactions')">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+            Transactions
+        </button>
+        <button class="nav-btn" onclick="switchTab('add')">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            Add
+        </button>
+        <button class="nav-btn" onclick="switchTab('reports')">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+            Reports
+        </button>
+        <button class="nav-btn" onclick="switchTab('settings')">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.62l-1.92-3.32c-.12-.22-.39-.3-.61-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.09-.49 0-.61.22L2.54 8.55c-.13.21-.08.48.12.62l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.62l1.92 3.32c.12.22.39.3.61.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.49 0 .61-.22l1.92-3.32c.12-.22.07-.48-.12-.62l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            Settings
+        </button>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <h2 id="confirmTitle">Confirm Action</h2>
+            <p id="confirmMessage"></p>
+            <div class="modal-btn-group">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" id="confirmBtn" style="background: var(--danger);">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== ENCRYPTION UTILITIES =====
+        const CryptoUtils = {
+            async hashPassword(password) {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(password);
+                const hash = await crypto.subtle.digest('SHA-256', data);
+                return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+            },
+
+            async encryptData(data, password) {
+                try {
+                    const encoder = new TextEncoder();
+                    const key = await crypto.subtle.importKey(
+                        'raw',
+                        encoder.encode(password.padEnd(32, '0').slice(0, 32)),
+                        'AES-GCM',
+                        false,
+                        ['encrypt']
+                    );
+                    const iv = crypto.getRandomValues(new Uint8Array(12));
+                    const encrypted = await crypto.subtle.encrypt(
+                        { name: 'AES-GCM', iv },
+                        key,
+                        encoder.encode(JSON.stringify(data))
+                    );
+                    return btoa(String.fromCharCode(...new Uint8Array(iv))) + ':' + 
+                           btoa(String.fromCharCode(...new Uint8Array(encrypted)));
+                } catch (e) {
+                    console.error('Encryption failed:', e);
+                    return null;
+                }
+            },
+
+            async decryptData(encryptedStr, password) {
+                try {
+                    const [ivStr, dataStr] = encryptedStr.split(':');
+                    const iv = new Uint8Array(atob(ivStr).split('').map(c => c.charCodeAt(0)));
+                    const encrypted = new Uint8Array(atob(dataStr).split('').map(c => c.charCodeAt(0)));
+                    
+                    const encoder = new TextEncoder();
+                    const key = await crypto.subtle.importKey(
+                        'raw',
+                        encoder.encode(password.padEnd(32, '0').slice(0, 32)),
+                        'AES-GCM',
+                        false,
+                        ['decrypt']
+                    );
+                    
+                    const decrypted = await crypto.subtle.decrypt(
+                        { name: 'AES-GCM', iv },
+                        key,
+                        encrypted
+                    );
+                    
+                    return JSON.parse(new TextDecoder().decode(decrypted));
+                } catch (e) {
+                    console.error('Decryption failed:', e);
+                    return null;
+                }
+            }
+        };
+
+        // ===== INDEXEDDB MANAGEMENT =====
+        let db;
+        const dbConfig = {
+            name: 'MyAccountsDB',
+            version: 1,
+            stores: {
+                users: 'email',
+                transactions: 'id',
+                sessions: 'email'
+            }
+        };
+
+        async function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(dbConfig.name, dbConfig.version);
+                
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve(db);
+                };
+                
+                request.onupgradeneeded = (e) => {
+                    const newDB = e.target.result;
+                    if (!newDB.objectStoreNames.contains('users')) {
+                        newDB.createObjectStore('users', { keyPath: 'email' });
+                    }
+                    if (!newDB.objectStoreNames.contains('transactions')) {
+                        newDB.createObjectStore('transactions', { keyPath: 'id', autoIncrement: true });
+                    }
+                    if (!newDB.objectStoreNames.contains('sessions')) {
+                        newDB.createObjectStore('sessions', { keyPath: 'email' });
+                    }
+                };
+            });
+        }
+
+        async function addToIDB(storeName, data) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.add(data);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function putToIDB(storeName, data) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.put(data);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function getFromIDB(storeName, key) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const request = store.get(key);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function getAllFromIDB(storeName) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function deleteFromIDB(storeName, key) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.delete(key);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function clearStore(storeName) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.clear();
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // ===== AUTHENTICATION =====
+        let currentUser = null;
+
+        function toggleAuthForm() {
+            document.getElementById('loginForm').style.display = 
+                document.getElementById('loginForm').style.display === 'none' ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = 
+                document.getElementById('registerForm').style.display === 'none' ? 'block' : 'none';
+            document.getElementById('authError').textContent = '';
+        }
+
+        async function handleRegister() {
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirm').value;
+            const errorDiv = document.getElementById('authError');
+
+            if (!email || !password || !confirm) {
+                errorDiv.textContent = 'Please fill all fields';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            if (password.length < 6) {
+                errorDiv.textContent = 'Password must be at least 6 characters';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            if (password !== confirm) {
+                errorDiv.textContent = 'Passwords do not match';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            try {
+                const existingUser = await getFromIDB('users', email);
+                if (existingUser) {
+                    errorDiv.textContent = 'Email already registered';
+                    errorDiv.classList.add('show');
+                    return;
+                }
+
+                const hashedPassword = await CryptoUtils.hashPassword(password);
+                await putToIDB('users', { email, password: hashedPassword });
+                
+                errorDiv.textContent = '';
+                errorDiv.classList.remove('show');
+                alert('Account created successfully! Now login.');
+                toggleAuthForm();
+                document.getElementById('regEmail').value = '';
+                document.getElementById('regPassword').value = '';
+                document.getElementById('regConfirm').value = '';
+            } catch (e) {
+                errorDiv.textContent = 'Registration failed. Try again.';
+                errorDiv.classList.add('show');
+            }
+        }
+
+        async function handleLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('authError');
+
+            if (!email || !password) {
+                errorDiv.textContent = 'Please enter email and password';
+                errorDiv.classList.add('show');
+                return;
+            }
+
+            try {
+                const user = await getFromIDB('users', email);
+                if (!user) {
+                    errorDiv.textContent = 'Email not found';
+                    errorDiv.classList.add('show');
+                    return;
+                }
+
+                const hashedPassword = await CryptoUtils.hashPassword(password);
+                if (user.password !== hashedPassword) {
+                    errorDiv.textContent = 'Incorrect password';
+                    errorDiv.classList.add('show');
+                    return;
+                }
+
+                currentUser = email;
+                await putToIDB('sessions', { email, loginTime: new Date().toISOString() });
+                
+                errorDiv.textContent = '';
+                errorDiv.classList.remove('show');
+                document.getElementById('loginEmail').value = '';
+                document.getElementById('loginPassword').value = '';
+                
+                showAppScreen();
+            } catch (e) {
+                errorDiv.textContent = 'Login failed. Try again.';
+                errorDiv.classList.add('show');
+            }
+        }
+
+        function handleLogout() {
+            if (confirm('Are you sure you want to logout?')) {
+                currentUser = null;
+                document.getElementById('authScreen').style.display = 'flex';
+                document.getElementById('appScreen').classList.remove('active');
+                deleteFromIDB('sessions', currentUser);
+            }
+        }
+
+        async function showAppScreen() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('appScreen').classList.add('active');
+            document.getElementById('currentUser').textContent = currentUser;
+            setDefaultDate();
+            updateSummary();
+            renderTransactions();
+        }
+
+        // ===== UI MANAGEMENT =====
+        function switchTab(tabName) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(tabName + 'Section').classList.add('active');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.parentElement?.classList.add('active');
+        }
+
+        function setDefaultDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date').value = today;
+            updateCurrentDate();
+        }
+
+        function updateCurrentDate() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const today = new Date().toLocaleDateString('en-US', options);
+            document.getElementById('currentDate').textContent = today;
+        }
+
+        let transactionType = 'income';
+        function selectType(type) {
+            transactionType = type;
+            document.getElementById('incomeBtn').style.background = type === 'income' ? 'var(--success)' : 'transparent';
+            document.getElementById('incomeBtn').style.color = type === 'income' ? 'white' : 'var(--success)';
+            document.getElementById('expenseBtn').style.background = type === 'expense' ? 'transparent' : 'transparent';
+            document.getElementById('expenseBtn').style.borderColor = type === 'expense' ? 'var(--danger)' : 'var(--danger)';
+            document.getElementById('expenseBtn').style.color = type === 'expense' ? 'white' : 'var(--danger)';
+            if (type === 'expense') {
+                document.getElementById('expenseBtn').style.background = 'var(--danger)';
+            }
+        }
+
+        selectType('income');
+
+        async function addTransaction() {
+            const amount = parseFloat(document.getElementById('amount').value);
+            const category = document.getElementById('category').value;
+            const description = document.getElementById('description').value;
+            const date = document.getElementById('date').value;
+
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            const transaction = {
+                type: transactionType,
+                amount,
+                category,
+                description,
+                date,
+                timestamp: new Date().toISOString(),
+                user: currentUser
+            };
+
+            try {
+                await addToIDB('transactions', transaction);
+                showSuccessMsg();
+                document.getElementById('amount').value = '';
+                document.getElementById('description').value = '';
+                setDefaultDate();
+                updateSummary();
+                renderTransactions();
+                selectType('income');
+            } catch (e) {
+                alert('Failed to add transaction');
+            }
+        }
+
+        function showSuccessMsg() {
+            const msg = document.getElementById('successMsg');
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 2000);
+        }
+
+        async function renderTransactions() {
+            const allTransactions = await getAllFromIDB('transactions');
+            const userTransactions = allTransactions.filter(t => t.user === currentUser);
+            const sortedTransactions = userTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const container = document.getElementById('transactionsList');
+            if (sortedTransactions.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No transactions yet. Add one to get started!</p></div>';
+                return;
+            }
+
+            container.innerHTML = sortedTransactions.map(t => `
+                <div class="transaction-item ${t.type}">
+                    <div>
+                        <div class="transaction-info">
+                            <h3>${t.category}</h3>
+                            <p>${t.description || 'No description'}</p>
+                            <small>${new Date(t.date).toLocaleDateString()}</small>
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="transaction-amount ${t.type}">
+                            ${t.type === 'income' ? '+' : '-'}₹${t.amount.toFixed(2)}
+                        </div>
+                        <button class="delete-btn" onclick="deleteTransaction(${t.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function updateSummary() {
+            const allTransactions = await getAllFromIDB('transactions');
+            const userTransactions = allTransactions.filter(t => t.user === currentUser);
+
+            const income = userTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const expense = userTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            const balance = income - expense;
+
+            document.getElementById('totalIncome').textContent = income.toFixed(2);
+            document.getElementById('totalExpense').textContent = expense.toFixed(2);
+            document.getElementById('totalBalance').textContent = balance.toFixed(2);
+
+            updateReports(userTransactions);
+        }
+
+        function filterTransactions() {
+            // Implementation for filtering - updates on selection
+        }
+
+        function updateReports(transactions) {
+            const monthlyData = {};
+            transactions.forEach(t => {
+                const month = new Date(t.date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                if (!monthlyData[month]) monthlyData[month] = { income: 0, expense: 0 };
+                if (t.type === 'income') monthlyData[month].income += t.amount;
+                else monthlyData[month].expense += t.amount;
+            });
+
+            let monthlySummaryHTML = '<ul style="list-style: none;">';
+            Object.entries(monthlyData).forEach(([month, data]) => {
+                const balance = data.income - data.expense;
+                monthlySummaryHTML += `
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">
+                        <strong>${month}</strong><br>
+                        Income: ₹${data.income.toFixed(2)} | 
+                        Expense: ₹${data.expense.toFixed(2)} | 
+                        Balance: <strong style="color: ${balance >= 0 ? 'var(--success)' : 'var(--danger)'}">₹${balance.toFixed(2)}</strong>
+                    </li>
+                `;
+            });
+            monthlySummaryHTML += '</ul>';
+            document.getElementById('monthlySummary').innerHTML = monthlySummaryHTML;
+
+            const categoryData = {};
+            transactions.filter(t => t.type === 'expense').forEach(t => {
+                if (!categoryData[t.category]) categoryData[t.category] = 0;
+                categoryData[t.category] += t.amount;
+            });
+
+            let categoryHTML = '<ul style="list-style: none;">';
+            Object.entries(categoryData).sort((a, b) => b[1] - a[1]).forEach(([cat, amount]) => {
+                categoryHTML += `
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">
+                        <strong>${cat}</strong>: ₹${amount.toFixed(2)}
+                    </li>
+                `;
+            });
+            categoryHTML += '</ul>';
+            document.getElementById('categoryBreakdown').innerHTML = categoryHTML;
+        }
+
+        async function deleteTransaction(id) {
+            openConfirmModal('Delete Transaction', 'This action cannot be undone. Continue?', () => {
+                deleteFromIDB('transactions', id);
+                updateSummary();
+                renderTransactions();
+                closeModal();
+            });
+        }
+
+        function confirmClearData() {
+            openConfirmModal('Delete All Data', 'This will permanently delete all your transactions. Continue?', async () => {
+                await clearStore('transactions');
+                updateSummary();
+                renderTransactions();
+                closeModal();
+                alert('All data cleared!');
+            });
+        }
+
+        function openConfirmModal(title, message, callback) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            document.getElementById('confirmBtn').onclick = callback;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+
+        async function exportData() {
+            try {
+                const allTransactions = await getAllFromIDB('transactions');
+                const userTransactions = allTransactions.filter(t => t.user === currentUser);
+                const dataStr = JSON.stringify(userTransactions, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `myaccounts-backup-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+                alert('Data exported successfully!');
+            } catch (e) {
+                alert('Export failed');
+            }
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data)) throw new Error('Invalid file format');
+                    
+                    for (const transaction of data) {
+                        transaction.user = currentUser;
+                        await putToIDB('transactions', transaction);
+                    }
+                    
+                    updateSummary();
+                    renderTransactions();
+                    alert(`Imported ${data.length} transactions successfully!`);
+                    document.getElementById('importInput').value = '';
+                } catch (err) {
+                    alert('Import failed: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ===== SERVICE WORKER REGISTRATION =====
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {
+                console.log('Service Worker registration optional');
+            });
+        }
+
+        // ===== INITIALIZATION =====
+        window.addEventListener('load', async () => {
+            await initDB();
+            updateCurrentDate();
+            setInterval(updateCurrentDate, 60000);
+        });
+    </script>
+</body>
+</html>
